@@ -173,6 +173,19 @@ config PMW3610_BALL_ACTION_TICK
     help
         Ball action tick value. Higher values require more movement to trigger a ball action.
 
+config PMW3610_RUNTIME_TUNING
+    bool "Runtime tuning of the PMW3610 sensitivity values"
+    default n
+    imply SETTINGS if !ARCH_POSIX
+    help
+      Turn CPI, CPI dividor, automouse timeout, movement threshold and scroll
+      tick into runtime variables driven by the zmk,behavior-pmw3610-tune
+      behavior, which can also persist them and type the current values out.
+      The Kconfig options above become the power-on defaults.
+      Persistence additionally needs SETTINGS and SETTINGS_DYNAMIC_HANDLERS
+      (both default y once settings are enabled); without them the values are
+      still adjustable but the save action returns -ENOTSUP.
+
 module = PMW3610
 module-str = PMW3610
 source "${ZEPHYR_BASE}/subsys/logging/Kconfig.template.log_config"

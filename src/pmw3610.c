@@ -24,6 +24,7 @@
 #include <zmk/events/position_state_changed.h>
 #include <zmk/events/layer_state_changed.h>
 #include "pmw3610.h"
+#include "pmw3610_tuning.h"
 
 #include <zephyr/logging/log.h>
 LOG_MODULE_REGISTER(pmw3610, CONFIG_INPUT_LOG_LEVEL);
@@ -337,6 +338,24 @@ static int set_cpi_if_needed(const struct device *dev, uint32_t cpi) {
     return 0;
 }
 
+#if IS_ENABLED(CONFIG_PMW3610_RUNTIME_TUNING)
+/* Runtime tuning drives a single sensor, so instance 0 is the one to refresh. */
+void pmw3610_tuning_refresh_cpi(void) {
+#if DT_HAS_COMPAT_STATUS_OKAY(pixart_pmw3610)
+    const struct device *dev = DEVICE_DT_GET(DT_DRV_INST(0));
+
+    if (!device_is_ready(dev)) {
+        return;
+    }
+
+    /* 0 is not a reachable CPI, so set_cpi_if_needed() re-applies on the next
+     * poll instead of writing SPI from the caller's context. */
+    struct pixart_data *data = dev->data;
+    data->curr_cpi = 0;
+#endif
+}
+#endif
+
 /* Set sampling rate in each mode (in ms) */
 static int set_sample_time(const struct device *dev, uint8_t reg_addr, uint32_t sample_time) {
     uint32_t maxtime = 2550;
@@ -481,7 +500,7 @@ static int pmw3610_async_init_configure(const struct device *dev) {
 
     // cpi
     if (!err) {
-        err = set_cpi(dev, CONFIG_PMW3610_CPI);
+        err = set_cpi(dev, pmw3610_tuning_cpi());
     }
 
     // set performace register: run mode, vel_rate, poshi_rate, poslo_rate
@@ -560,7 +579,7 @@ static bool automouse_triggered = false;
 static void activate_automouse_layer() {
     automouse_triggered = true;
     zmk_keymap_layer_activate(AUTOMOUSE_LAYER);
-    k_timer_start(&automouse_layer_timer, K_MSEC(CONFIG_PMW3610_AUTOMOUSE_TIMEOUT_MS), K_NO_WAIT);
+    k_timer_start(&automouse_layer_timer, K_MSEC(pmw3610_tuning_automouse_timeout_ms()), K_NO_WAIT);
 }
 
 static void deactivate_automouse_layer(struct k_timer *timer) {
@@ -611,11 +630,11 @@ static int pmw3610_report_data(const struct device *dev) {
     bool input_mode_changed = data->curr_mode != input_mode;
     switch (input_mode) {
     case MOVE:
-        set_cpi_if_needed(dev, CONFIG_PMW3610_CPI);
-        dividor = CONFIG_PMW3610_CPI_DIVIDOR;
+        set_cpi_if_needed(dev, pmw3610_tuning_cpi());
+        dividor = pmw3610_tuning_cpi_dividor();
         break;
     case SCROLL:
-        set_cpi_if_needed(dev, CONFIG_PMW3610_CPI);
+        set_cpi_if_needed(dev, pmw3610_tuning_cpi());
         if (input_mode_changed) {
             data->scroll_delta_x = 0;
             data->scroll_delta_y = 0;
@@ -627,7 +646,7 @@ static int pmw3610_report_data(const struct device *dev) {
         dividor = CONFIG_PMW3610_SNIPE_CPI_DIVIDOR;
         break;
     case BALL_ACTION:
-        set_cpi_if_needed(dev, CONFIG_PMW3610_CPI);
+        set_cpi_if_needed(dev, pmw3610_tuning_cpi());
         if (input_mode_changed) {
             data->ball_action_delta_x = 0;
             data->ball_action_delta_y = 0;
@@ -646,7 +665,7 @@ static int pmw3610_report_data(const struct device *dev) {
 #if AUTOMOUSE_LAYER > 0
     if (input_mode == MOVE &&
         (automouse_triggered || zmk_keymap_highest_layer_active() != AUTOMOUSE_LAYER) &&
-        (abs(x) + abs(y) > CONFIG_PMW3610_MOVEMENT_THRESHOLD)
+        (abs(x) + abs(y) > pmw3610_tuning_movement_threshold())
     ) {
         activate_automouse_layer();
     }
@@ -723,7 +742,7 @@ static int pmw3610_report_data(const struct device *dev) {
             int16_t movement_size = abs(x) + abs(y);
             if (input_mode == MOVE &&
                 (automouse_triggered || zmk_keymap_highest_layer_active() != AUTOMOUSE_LAYER) &&
-                movement_size > CONFIG_PMW3610_MOVEMENT_THRESHOLD) {
+                movement_size > pmw3610_tuning_movement_threshold()) {
                 activate_automouse_layer();
             }
 #endif
@@ -732,13 +751,13 @@ static int pmw3610_report_data(const struct device *dev) {
         } else if (input_mode == SCROLL) {
             data->scroll_delta_x += x;
             data->scroll_delta_y += y;
-            if (abs(data->scroll_delta_y) > CONFIG_PMW3610_SCROLL_TICK) {
+            if (abs(data->scroll_delta_y) > pmw3610_tuning_scroll_tick()) {
                 input_report_rel(dev, INPUT_REL_WHEEL,
                                  data->scroll_delta_y > 0 ? PMW3610_SCROLL_Y_NEGATIVE : PMW3610_SCROLL_Y_POSITIVE,
                                  true, K_FOREVER);
                 data->scroll_delta_x = 0;
                 data->scroll_delta_y = 0;
-            } else if (abs(data->scroll_delta_x) > CONFIG_PMW3610_SCROLL_TICK) {
+            } else if (abs(data->scroll_delta_x) > pmw3610_tuning_scroll_tick()) {
                 input_report_rel(dev, INPUT_REL_HWHEEL,
                                  data->scroll_delta_x > 0 ? PMW3610_SCROLL_X_NEGATIVE : PMW3610_SCROLL_X_POSITIVE,
                                  true, K_FOREVER);
