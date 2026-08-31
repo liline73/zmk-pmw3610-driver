@@ -139,7 +139,7 @@ parameter:
 | ------ | ------------------------- | ------ | --------- |
 | 0 / 1  | CPI up / down             | 200    | 200..3200 |
 | 2 / 3  | CPI dividor up / down     | 1      | 1..8      |
-| 4 / 5  | Automouse timeout up/down | 100 ms | 100..1500 |
+| 4 / 5  | Automouse timeout up/down | 50 ms  | 100..1500 |
 | 6 / 7  | Movement threshold up/dn  | 1      | 0..30     |
 | 8 / 9  | Scroll tick up / down     | 4      | 4..128    |
 | 10     | Save to settings          |        |           |
