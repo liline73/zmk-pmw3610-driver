@@ -113,3 +113,44 @@ CONFIG_INPUT=y
 CONFIG_ZMK_MOUSE=y
 CONFIG_PMW3610=y
 ```
+
+## Runtime tuning
+
+`CONFIG_PMW3610_RUNTIME_TUNING=y` turns CPI, CPI dividor, automouse timeout,
+movement threshold and scroll tick into runtime values. The Kconfig options
+become the power-on defaults; the snipe values stay compile-time.
+
+Add the behavior to your keymap and bind it with the action number as its
+parameter:
+
+```dts
+/ {
+    behaviors {
+        tune: tune {
+            compatible = "zmk,behavior-pmw3610-tune";
+            display-name = "Trackball Tuning";
+            #binding-cells = <1>;
+        };
+    };
+};
+```
+
+| param1 | Action                    | Step   | Range     |
+| ------ | ------------------------- | ------ | --------- |
+| 0 / 1  | CPI up / down             | 200    | 200..3200 |
+| 2 / 3  | CPI dividor up / down     | 1      | 1..8      |
+| 4 / 5  | Automouse timeout up/down | 100 ms | 100..1500 |
+| 6 / 7  | Movement threshold up/dn  | 1      | 0..30     |
+| 8 / 9  | Scroll tick up / down     | 4      | 4..128    |
+| 10     | Save to settings          |        |           |
+| 11     | Reset to Kconfig defaults |        |           |
+| 12     | Type the current values   |        |           |
+
+CPI steps by 200 because the sensor's resolution register is expressed in units
+of 200 cpi.
+
+Changes take effect immediately but are volatile until action 10 writes them to
+the `pmw3610/tune` settings key; nothing is saved automatically. Action 12 makes
+the keyboard type its own state, for example `CPI400 D1 TO500 TH0 ST32 [S]`,
+where `[S]` means the values are on flash and `[U]` means they are not. The
+typeout assumes a US layout on the host.
