@@ -256,6 +256,8 @@ static uint32_t typeout_keycode(char c) {
     switch (c) {
     case '0':
         return ZMK_HID_USAGE(HID_USAGE_KEY, HID_USAGE_KEY_KEYBOARD_0_AND_RIGHT_PARENTHESIS);
+    case '=':
+        return ZMK_HID_USAGE(HID_USAGE_KEY, HID_USAGE_KEY_KEYBOARD_EQUAL_AND_PLUS);
     case ' ':
         return ZMK_HID_USAGE(HID_USAGE_KEY, HID_USAGE_KEY_KEYBOARD_SPACEBAR);
     case '[':
@@ -297,8 +299,9 @@ static int tuning_report(void) {
         return -EBUSY;
     }
 
-    int len = snprintk(typeout_buf, sizeof(typeout_buf), "CPI%u D%u TO%u TH%u ST%u %s",
+    int len = snprintk(typeout_buf, sizeof(typeout_buf), "CPI%u D%u =%u TO%u TH%u ST%u %s",
                        pmw3610_tuning_state.cpi, pmw3610_tuning_state.cpi_dividor,
+                       pmw3610_tuning_state.cpi / pmw3610_tuning_state.cpi_dividor,
                        pmw3610_tuning_state.automouse_timeout_ms,
                        pmw3610_tuning_state.movement_threshold, pmw3610_tuning_state.scroll_tick,
                        tuning_persisted ? "[S]" : "[U]");

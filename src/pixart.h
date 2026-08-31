@@ -27,6 +27,8 @@ struct pixart_data {
     int32_t scroll_delta_y;
     int32_t ball_action_delta_x;
     int32_t ball_action_delta_y;
+    int32_t div_rem_x;
+    int32_t div_rem_y;
 
 #ifdef CONFIG_PMW3610_POLLING_RATE_125_SW
     int64_t last_poll_time;

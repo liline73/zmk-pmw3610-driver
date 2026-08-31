@@ -151,6 +151,7 @@ of 200 cpi.
 
 Changes take effect immediately but are volatile until action 10 writes them to
 the `pmw3610/tune` settings key; nothing is saved automatically. Action 12 makes
-the keyboard type its own state, for example `CPI400 D1 TO500 TH0 ST32 [S]`,
+the keyboard type its own state, for example `CPI1600 D4 =400 TO500 TH0 ST32 [S]`
+(`=400` is the effective resolution, CPI divided by the dividor),
 where `[S]` means the values are on flash and `[U]` means they are not. The
 typeout assumes a US layout on the host.

@@ -659,6 +659,11 @@ static int pmw3610_report_data(const struct device *dev) {
 
     data->curr_mode = input_mode;
 
+    if (input_mode_changed) {
+        data->div_rem_x = 0;
+        data->div_rem_y = 0;
+    }
+
     int16_t x = 0;
     int16_t y = 0;
 
@@ -676,10 +681,15 @@ static int pmw3610_report_data(const struct device *dev) {
         return err;
     }
 
-    int16_t raw_x =
-        TOINT16((buf[PMW3610_X_L_POS] + ((buf[PMW3610_XY_H_POS] & 0xF0) << 4)), 12) / dividor;
-    int16_t raw_y =
-        TOINT16((buf[PMW3610_Y_L_POS] + ((buf[PMW3610_XY_H_POS] & 0x0F) << 8)), 12) / dividor;
+    /* Carry the division remainder across reads: without this, slow fine
+     * motion (1..dividor-1 counts per read) floors to zero every time and
+     * the pointer feels dead at dividor > 1. */
+    data->div_rem_x += TOINT16((buf[PMW3610_X_L_POS] + ((buf[PMW3610_XY_H_POS] & 0xF0) << 4)), 12);
+    data->div_rem_y += TOINT16((buf[PMW3610_Y_L_POS] + ((buf[PMW3610_XY_H_POS] & 0x0F) << 8)), 12);
+    int16_t raw_x = data->div_rem_x / dividor;
+    int16_t raw_y = data->div_rem_y / dividor;
+    data->div_rem_x -= raw_x * dividor;
+    data->div_rem_y -= raw_y * dividor;
 
     if (IS_ENABLED(CONFIG_PMW3610_ORIENTATION_0)) {
         x = -raw_x;
