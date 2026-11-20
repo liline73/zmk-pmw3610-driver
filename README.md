@@ -2,6 +2,8 @@ PMW3610 driver implementation for ZMK with at least Zephyr 3.5
 
 This work is based on [ufan's implementation](https://github.com/ufan/zmk/tree/support-trackpad) of the driver.
 
+This repository is a fork of [kumamuk-git/zmk-pmw3610-driver](https://github.com/kumamuk-git/zmk-pmw3610-driver), which is a fork of [inorichi/zmk-pmw3610-driver](https://github.com/inorichi/zmk-pmw3610-driver). Licensed under the MIT License (see `LICENSE`), following the SPDX header in the sources.
+
 ## Installation
 
 Only GitHub actions builds are covered here. Local builds are different for each user, therefore it's not possible to cover all cases.
