@@ -588,6 +588,39 @@ static void deactivate_automouse_layer(struct k_timer *timer) {
 }
 
 K_TIMER_DEFINE(automouse_layer_timer, deactivate_automouse_layer, NULL);
+
+// fork: keys listed in automouse-keep-positions (clicks, scroll/snipe holds) restart the
+// timeout on press and release, so a pause before a click or a double click keeps the layer.
+// Any other key leaves the layer at once, so typing right after a click is not a click.
+#if DT_NODE_HAS_PROP(DT_DRV_INST(0), automouse_keep_positions)
+static const uint32_t automouse_keep_positions[] = DT_PROP(DT_DRV_INST(0), automouse_keep_positions);
+#define AUTOMOUSE_KEEP_LEN ARRAY_SIZE(automouse_keep_positions)
+#else
+static const uint32_t automouse_keep_positions[] = {0};
+#define AUTOMOUSE_KEEP_LEN 0
+#endif
+
+static int automouse_position_listener(const zmk_event_t *eh) {
+    const struct zmk_position_state_changed *ev = as_zmk_position_state_changed(eh);
+    if (ev == NULL || !automouse_triggered || AUTOMOUSE_KEEP_LEN == 0) {
+        return ZMK_EV_EVENT_BUBBLE;
+    }
+    for (size_t i = 0; i < AUTOMOUSE_KEEP_LEN; i++) {
+        if (automouse_keep_positions[i] == ev->position) {
+            k_timer_start(&automouse_layer_timer, K_MSEC(pmw3610_tuning_automouse_timeout_ms()),
+                          K_NO_WAIT);
+            return ZMK_EV_EVENT_BUBBLE;
+        }
+    }
+    if (ev->state) {
+        k_timer_stop(&automouse_layer_timer);
+        deactivate_automouse_layer(NULL);
+    }
+    return ZMK_EV_EVENT_BUBBLE;
+}
+
+ZMK_LISTENER(pmw3610_automouse, automouse_position_listener);
+ZMK_SUBSCRIPTION(pmw3610_automouse, zmk_position_state_changed);
 #endif
 
 int ball_action_idx = -1;

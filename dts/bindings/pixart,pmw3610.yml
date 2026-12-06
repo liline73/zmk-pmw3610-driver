@@ -18,6 +18,9 @@ properties:
   automouse-layer:
     type: int
     default: -1
+  automouse-keep-positions:
+    type: array
+    description: Key positions that keep the automouse layer (restart its timeout). Any other key press leaves the layer.
 
 child-binding:
   description: "Invoke behaviors when the track ball is moved on specific layers"
